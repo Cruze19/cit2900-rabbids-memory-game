@@ -4,7 +4,7 @@
     Canvas Requirement
     Custom animated and transformed graphic
 */
- export function initCanvasAnimation() {
+ export function CanvasAnimation() {
     const canvas = document.getElementById('rabbidCanvas');
     const context = canvas.getContext('2d'); 
     

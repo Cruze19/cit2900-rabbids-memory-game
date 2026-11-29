@@ -1,6 +1,6 @@
 'use strict'; // Strict Mode requirement
- import { initCanvasAnimation } from './canvas.js';
- 
+import { CanvasAnimation } from './canvas.js';
+
 // JSON data & game state object: images, names, and unique identifiers for each card
 const cardDataJSON = [
     { id: 1, name: "Raddid 1", img: "images/rabbids/rabbid1.png" },
@@ -20,7 +20,7 @@ const cardDataJSON = [
     { id: 15, name: "Rabbid 15", img: "images/rabbids/rabbid15.png" }
 ];
 
-// These variables hold the current round's cards, score, mismatch, timer, and turn state.
+// Game state object: tracks score, mismatches, countdown timer, pairs, cards, and board lock
 const gameState = {
     score: 0,
     mismatch: 0,
@@ -45,33 +45,35 @@ function loadCardData() {
     });
 }
 
-
-/**
- * Game Logic & Functions
- * Initialize and starts a new game session.
+/*
+    Game Logic & Functions
+    Initialize and start a new game session.
  */
 async function initializeGame() {
     const board = document.getElementById('game-board');
     board.innerHTML = ''; // Clear existing cards from the board
-    
-    // Reset game state variables
+
+    // Reset game state variables for a new round
     gameState.score = 0;
     gameState.mismatch = 0;
     gameState.matchedPair = 0;
-    gameState.timer = 60; 
+    gameState.flippedCards = []; // [Updated] Clear any leftover flipped cards on New Game
+    gameState.timer = 60; // [Updated] 60-second countdown timer instead of counting up
+
     document.getElementById('timer').textContent = gameState.timer;
     updateScoreDisplay();
 
-    // Reset timer when pleyer hit 'New Game' button
+    // Clear any active interval before starting a new countdown on 'New Game'
     clearInterval(gameState.timerInterval);
     gameState.timerInterval = setInterval(() => {
-        gameState.timer--;
+        gameState.timer--; // [Updated] Count down by 1 second each tick
         document.getElementById('timer').textContent = gameState.timer;
 
-        // Add a if statement when player timer is finish
+        // [Updated] Time-up logic: stop timer, lock board, and show score + mismatches
         if (gameState.timer <= 0) {
             clearInterval(gameState.timerInterval);
-            alert("Time's up! BWAAAH! Try again!");
+            gameState.isLocked = true;
+            alert(`Time's up! BWAAAH! Score: ${gameState.score}, Mismatches: ${gameState.mismatch}. Try again!`);
         }
     }, 1000);
 
@@ -99,12 +101,12 @@ async function initializeGame() {
     }
 }
 
-/**
- * Duplicates base cards and performs Fisher-Yates array 
-   shuffling loop.
+/*
+    Duplicates base cards and performs Fisher-Yates array
+    shuffling loop.
  */
 function duplicateAndShuffleCards(baseCards) {
-    // Duplicate the array
+    // Duplicate the array so every card has a matching pair
     const duplicated = [...baseCards, ...baseCards];
 
     // Loop through array elements in reverse order to shuffle
@@ -118,7 +120,7 @@ function duplicateAndShuffleCards(baseCards) {
 }
 
 /*
-    Event handlers for card elements.
+    Event handler for card clicks: flips card and triggers match check on 2nd card.
  */
 function handleCardClick(element, data) {
     // Decision Point: Ignore clicks if the gameboard is locked or the card is already flipped/matched
@@ -138,8 +140,8 @@ function handleCardClick(element, data) {
 }
 
 /*
-    Compares two selected cards using conditional logic.
-*/
+    Compares two selected cards: handles matches/win condition or mismatch/flip-back.
+ */
 function checkForMatch() {
     const [card1, card2] = gameState.flippedCards;
 
@@ -147,23 +149,22 @@ function checkForMatch() {
     if (card1.data.name === card2.data.name) {
         card1.element.classList.add('matched');
         card2.element.classList.add('matched');
-        
+
         // Update game state for matched pair and score
         gameState.score += 10;
         gameState.matchedPair++;
-        gameState.flippedCards = []; 
+        gameState.flippedCards = [];
         updateScoreDisplay();
 
-        // Decision Point: check Win condition if all pairs are matched
+        // Decision Point: Check win condition if all pairs are matched
         if (gameState.matchedPair === gameState.cards.length / 2) {
             window.clearInterval(gameState.timerInterval);
             setTimeout(() => {
                 alert(`BWAAAH! You won in ${gameState.timer} seconds! Your score is ${gameState.score}! 🏆, Mismatches: ${gameState.mismatch}`);
             }, 300);
-        } 
-
+        }
     } else {
-        // Cards do not match: counts the mismatch, update display, lock board, and flip back
+        // Mismatch branch: count mistake, update UI, lock board, and flip cards back after 1s
         gameState.mismatch += 1;
         updateScoreDisplay();
         gameState.isLocked = true;
@@ -180,19 +181,19 @@ function checkForMatch() {
 }
 
 /*
-    Updates score element rendered on web page.
-*/
+    Updates score and mismatch elements rendered on the web page.
+ */
 function updateScoreDisplay() {
     document.getElementById('score').textContent = gameState.score;
     document.getElementById('mismatch').textContent = gameState.mismatch;
 }
 
-// Event listeners & initialization
+// Event listeners & initialization on page load
 document.addEventListener('DOMContentLoaded', () => {
     // Start Canvas visual rendering and animation defined in canvas.js
-    initCanvasAnimation();
+    CanvasAnimation();
 
-    // Event listener for Start Game button press (Matches button ID in index.html)
+    // Event listener for Start / New Game button press
     const startBtn = document.getElementById('start-button');
     if (startBtn) {
         startBtn.addEventListener('click', initializeGame);
