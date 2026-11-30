@@ -15,9 +15,7 @@ const cardDataJSON = [
     { id: 10, name: "Raddid 10", img: "images/rabbids/rabbid10.png" },
     { id: 11, name: "Raddid 11", img: "images/rabbids/rabbid11.png" },
     { id: 12, name: "raddid 12", img: "images/rabbids/rabbid12.png" },
-    { id: 13, name: "Raddid 13", img: "images/rabbids/rabbid13.png" },
-    { id: 14, name: "Raddid 14", img: "images/rabbids/rabbid14.png" },
-    { id: 15, name: "Rabbid 15", img: "images/rabbids/rabbid15.png" }
+    
 ];
 
 // Game state object: tracks score, mismatches, countdown timer, pairs, cards, and board lock
@@ -29,7 +27,8 @@ const gameState = {
     matchedPair: 0,
     cards: [],
     flippedCards: [],
-    isLocked: false
+    isLocked: false,
+    gameOver: false // Trake whether the game has ended
 };
 
 /*
@@ -57,8 +56,10 @@ async function initializeGame() {
     gameState.score = 0;
     gameState.mismatch = 0;
     gameState.matchedPair = 0;
-    gameState.flippedCards = []; // [Updated] Clear any leftover flipped cards on New Game
-    gameState.timer = 60; // [Updated] 60-second countdown timer instead of counting up
+    gameState.flippedCards = []; // clear any leftover flipped cards on New Game
+    gameState.timer = 100; // 100-second countdown timer
+    gameState.isLocked = false;
+    gameState.gameOver = false; // Allow card clicks again
 
     document.getElementById('timer').textContent = gameState.timer;
     updateScoreDisplay();
@@ -66,13 +67,16 @@ async function initializeGame() {
     // Clear any active interval before starting a new countdown on 'New Game'
     clearInterval(gameState.timerInterval);
     gameState.timerInterval = setInterval(() => {
-        gameState.timer--; // [Updated] Count down by 1 second each tick
+        gameState.timer--; // Count down by 1 second each tick
         document.getElementById('timer').textContent = gameState.timer;
 
-        // [Updated] Time-up logic: stop timer, lock board, and show score + mismatches
+        // Time-up logic: stop timer, lock board, and show score + mismatches
         if (gameState.timer <= 0) {
             clearInterval(gameState.timerInterval);
-            gameState.isLocked = true;
+
+            gameState.gameOver = true; // End the game
+            gameState.isLocked = true; // Lock the board
+
             alert(`Time's up! BWAAAH! Score: ${gameState.score}, Mismatches: ${gameState.mismatch}. Try again!`);
         }
     }, 1000);
@@ -124,7 +128,12 @@ function duplicateAndShuffleCards(baseCards) {
  */
 function handleCardClick(element, data) {
     // Decision Point: Ignore clicks if the gameboard is locked or the card is already flipped/matched
-    if (gameState.isLocked || element.classList.contains('flipped') || element.classList.contains('matched')) {
+    if (
+        gameState.isLocked || 
+        gameState.gameOver || 
+        element.classList.contains('flipped') ||
+        element.classList.contains('matched')
+        ) {
         return;
     }
 
@@ -158,6 +167,10 @@ function checkForMatch() {
 
         // Decision Point: Check win condition if all pairs are matched
         if (gameState.matchedPair === gameState.cards.length / 2) {
+            
+            gameState = true;
+            gameState.isLocked = true; 
+
             window.clearInterval(gameState.timerInterval);
             setTimeout(() => {
                 alert(`BWAAAH! You won in ${gameState.timer} seconds! Your score is ${gameState.score}! 🏆, Mismatches: ${gameState.mismatch}`);
