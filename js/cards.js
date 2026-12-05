@@ -1,24 +1,30 @@
 'use strict'; // Strict Mode requirement
-import { CanvasAnimation } from './canvas.js';
+import { CanvasAnimation } from './canvas.js'; 
 
-// JSON data & game state object: images, names, and unique identifiers for each card
+/*
+    Embedded JSON data for an array of 12 Rabbids card game.
+    Each object represents a card with an id, name, and image path.
+*/
 const cardDataJSON = [
-    { id: 1, name: "Raddid 1", img: "images/rabbids/rabbid1.png" },
-    { id: 2, name: "Raddid 2", img: "images/rabbids/rabbid2.png" },
-    { id: 3, name: "Raddid 3", img: "images/rabbids/rabbid3.png" },
-    { id: 4, name: "raddid 4", img: "images/rabbids/rabbid4.png" },
-    { id: 5, name: "Raddid 5", img: "images/rabbids/rabbid5.png" },
-    { id: 6, name: "Raddid 6", img: "images/rabbids/rabbid6.png" },
-    { id: 7, name: "Raddid 7", img: "images/rabbids/rabbid7.png" },
-    { id: 8, name: "raddid 8", img: "images/rabbids/rabbid8.png" },
-    { id: 9, name: "Raddid 9", img: "images/rabbids/rabbid9.png" },
-    { id: 10, name: "Raddid 10", img: "images/rabbids/rabbid10.png" },
-    { id: 11, name: "Raddid 11", img: "images/rabbids/rabbid11.png" },
-    { id: 12, name: "raddid 12", img: "images/rabbids/rabbid12.png" },
+    { id: 1, name: "Rabbid 1", img: "images/rabbids/rabbid1.png" },
+    { id: 2, name: "Rabbid 2", img: "images/rabbids/rabbid2.png" },
+    { id: 3, name: "Rabbid 3", img: "images/rabbids/rabbid3.png" },
+    { id: 4, name: "Rabbid 4", img: "images/rabbids/rabbid4.png" },
+    { id: 5, name: "Rabbid 5", img: "images/rabbids/rabbid5.png" },
+    { id: 6, name: "Rabbid 6", img: "images/rabbids/rabbid6.png" },
+    { id: 7, name: "Rabbid 7", img: "images/rabbids/rabbid7.png" },
+    { id: 8, name: "Rabbid 8", img: "images/rabbids/rabbid8.png" },
+    { id: 9, name: "Rabbid 9", img: "images/rabbids/rabbid9.png" },
+    { id: 10, name: "Rabbid 10", img: "images/rabbids/rabbid10.png" },
+    { id: 11, name: "Rabbid 11", img: "images/rabbids/rabbid11.png" },
+    { id: 12, name: "Rabbid 12", img: "images/rabbids/rabbid12.png" },
     
 ];
 
-// Game state object: tracks score, mismatches, countdown timer, pairs, cards, and board lock
+/*
+    Game state object to track gameState variables:
+    score, mismatches, timer, matched pairs, flipped cards, and game lock state.
+ */
 const gameState = {
     score: 0,
     mismatch: 0,
@@ -27,29 +33,26 @@ const gameState = {
     matchedPair: 0,
     cards: [],
     flippedCards: [],
-    isLocked: false,
-    gameOver: false // Trake whether the game has ended
+    isLocked: false, 
+    gameOver: false // Track whether the game has ended
 };
 
 /*
-    Promises Requirement
-    Wrap embedded JSON data in a Promise
+    Asynchronous function to simulate laoding card data from cardDataJSON. 
+    Return a Promise that resolves with the card data after a short delay.
 */
 function loadCardData() {
     return new Promise((resolve) => {
-        // Decision Point: Simulate asynchronous loading using a Promise
+        // Simulate a short delay to mimic asynchronous data loading in one-tenth of a second (100ms)
         setTimeout(() => {
-            resolve(cardDataJSON);
+            resolve(cardDataJSON); 
         }, 100);
     });
 }
 
-/*
-    Game Logic & Functions
-    Initialize and start a new game session.
- */
+// Reset and start a new game: clear board, reset state, shuffle cards, and start coundown timer
 async function initializeGame() {
-    const board = document.getElementById('game-board');
+    const board = document.getElementById('game-board'); 
     board.innerHTML = ''; // Clear existing cards from the board
 
     // Reset game state variables for a new round
@@ -58,15 +61,18 @@ async function initializeGame() {
     gameState.matchedPair = 0;
     gameState.flippedCards = []; // clear any leftover flipped cards on New Game
     gameState.timer = 100; // 100-second countdown timer
-    gameState.isLocked = false;
+    gameState.isLocked = false; // Unlock the board for new game
     gameState.gameOver = false; // Allow card clicks again
 
     document.getElementById('timer').textContent = gameState.timer;
     updateScoreDisplay();
 
-    // Clear any active interval before starting a new countdown on 'New Game'
+    /*
+        Clear any existing timerInterval to avoid multiple timers running at the same time, 
+        then start a new countdown timer when player clicks 'New Game' button.
+    */
     clearInterval(gameState.timerInterval);
-    gameState.timerInterval = setInterval(() => {
+    gameState.timerInterval = setInterval(() => { 
         gameState.timer--; // Count down by 1 second each tick
         document.getElementById('timer').textContent = gameState.timer;
 
@@ -77,9 +83,10 @@ async function initializeGame() {
             gameState.gameOver = true; // End the game
             gameState.isLocked = true; // Lock the board
 
+            // alert the user with final score and mismatches count when time runs out
             alert(`Time's up! BWAAAH! Score: ${gameState.score}, Mismatches: ${gameState.mismatch}. Try again!`);
         }
-    }, 1000);
+    }, 1000); // 1-second interval for countdown
 
     try {
         // Await the Promise to resolve the embedded JSON data
@@ -92,42 +99,46 @@ async function initializeGame() {
         gameState.cards.forEach((cardData, index) => {
             const cardElement = document.createElement('div');
             cardElement.classList.add('card');
-            cardElement.dataset.name = cardData.name;
-            cardElement.dataset.index = index;
+            cardElement.dataset.name = cardData.name; 
+            cardElement.dataset.index = index; 
             cardElement.textContent = '?'; // Placeholder for card back
 
-            // Event listener for user click to flip the card
+            // Add click event listener to each card element to handle (call handleCardClick) flipping and matching logic 
             cardElement.addEventListener('click', () => handleCardClick(cardElement, cardData));
             board.appendChild(cardElement);
         });
+    // Catch any error that occurs during the game initialization process and log it to the console.
     } catch (error) {
         console.error('Error starting the game:', error);
     }
 }
 
 /*
-    Duplicates base cards and performs Fisher-Yates array
+    Duplicates base cards by use spread operator and performs Fisher-Yates array
     shuffling loop.
  */
 function duplicateAndShuffleCards(baseCards) {
-    // Duplicate the array so every card has a matching pair
+    // Duplicate the array to create a 24-card array so every card has a match.
     const duplicated = [...baseCards, ...baseCards];
-
-    // Loop through array elements in reverse order to shuffle
+    
+    // Then it runs a Fisher-Yates shuffle loop backward from the last item down to index 1. 
     for (let i = duplicated.length - 1; i > 0; i--) {
+        // On each step, it picks a random index j from 0 to i and swaps duplicated[i] and duplicated[j] using array destructuring.
         const j = Math.floor(Math.random() * (i + 1));
-        // Swap array elements using destructuring assignment
         [duplicated[i], duplicated[j]] = [duplicated[j], duplicated[i]];
     }
-
+    
     return duplicated;
 }
 
-/*
-    Event handler for card clicks: flips card and triggers match check on 2nd card.
- */
+
+// Event handler for card clicks: flips card and triggers match check on 2nd card.
 function handleCardClick(element, data) {
-    // Decision Point: Ignore clicks if the gameboard is locked or the card is already flipped/matched
+
+    /*
+        Checks if the board is locked, the game is over, or the card is already flipped or matched. 
+        If so, it returns early and ignores the click.
+    */
     if (
         gameState.isLocked || 
         gameState.gameOver || 
@@ -137,12 +148,12 @@ function handleCardClick(element, data) {
         return;
     }
 
-    // Reveal card image on web page
+    // Flip the card img and store its data in the flippedCards array for match checking.
     element.classList.add('flipped');
     element.innerHTML = `<img src="${data.img}" alt="${data.name}">`;
     gameState.flippedCards.push({ element, data });
 
-    // Decision Point: Check match logic when two cards are selected
+    // Check if two cards are flipped, then call checkForMatch to evaluate if they match or not.
     if (gameState.flippedCards.length === 2) {
         checkForMatch();
     }
@@ -168,9 +179,9 @@ function checkForMatch() {
         // Decision Point: Check win condition if all pairs are matched
         if (gameState.matchedPair === gameState.cards.length / 2) {
             
-            gameState = true;
             gameState.isLocked = true; 
 
+            // Delay alert to allow last card flip animation to complete before showing win message
             window.clearInterval(gameState.timerInterval);
             setTimeout(() => {
                 alert(`BWAAAH! You won in ${gameState.timer} seconds! Your score is ${gameState.score}! 🏆, Mismatches: ${gameState.mismatch}`);
@@ -182,6 +193,7 @@ function checkForMatch() {
         updateScoreDisplay();
         gameState.isLocked = true;
 
+        // Delay flipping cards back to allow player to see the mismatched cards for 1 second
         setTimeout(() => {
             card1.element.classList.remove('flipped');
             card1.element.textContent = '?';

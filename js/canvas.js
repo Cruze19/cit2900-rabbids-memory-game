@@ -19,10 +19,10 @@
         context.save();
 
         // Apply translation and scaling transformations
-        context.translate(xPos, 50);
+        context.translate(xPos, 50); // Move text position horizontally starting left to right
         context.scale(1.1, 1.1);
 
-        // Draw custom graphic banner
+        // Draw a red rectangle as background for the text
         context.fillStyle = '#d32f2f';
         context.fillRect(-50, -20, 100, 40);
 
@@ -35,8 +35,8 @@
         context.restore();
 
         // Decision Point: Reverse direction if text hits borders
-        if (xPos > 340 || xPos < 60) {
-            direction = -direction;
+        if (xPos > 340 || xPos < 60) { 
+            direction = -direction; 
         }
 
         // Update position for next frame and request next animation frame
